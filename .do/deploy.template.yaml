@@ -1,0 +1,10 @@
+spec:
+  name: chynnajae-portfolio
+  static_sites:
+    - name: portfolio
+      git:
+        repo_clone_url: https://github.com/goose5304/chynnajae-portfolio.git
+        branch: main
+      environment_slug: node-js
+      build_command: npm run build
+      output_dir: dist
