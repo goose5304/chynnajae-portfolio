@@ -24,7 +24,9 @@ const about = Astro.url.pathname === sitePath('/about/');
   </nav>
 </header>
 <main id="main"><slot/></main>
-<footer id="contact"><div><h2>Get in <em>touch</em></h2></div><div><p>For job opportunities and project inquiries</p><a href={'mailto:'+site.email}>{site.email} ↗</a></div></footer></body></html>
+<footer id="contact"><div><h2>Get in <em>touch</em></h2></div><div><p>For job opportunities and project inquiries</p><Fragment set:html={'<!--email_off-->'} />
+<a href={'mailto:' + site.email}>{site.email} <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12 12 4M5 4h7v7" /></svg></a>
+<Fragment set:html={'<!--/email_off-->'} /></div></footer></body></html>
 
 <script>
   import "../scripts/edge-scroll";
