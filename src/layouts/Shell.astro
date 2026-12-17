@@ -1,4 +1,5 @@
 ---
+import { ClientRouter } from 'astro:transitions';
 import { sitePath } from '../data/site-path';
 import '@fontsource/dm-sans/latin-400.css';
 import '@fontsource/dm-sans/latin-500.css';
@@ -6,9 +7,94 @@ import '@fontsource/dm-sans/latin-500-italic.css';
 import '../styles/site.css';
 import {site} from '../data/site';
 const {title} = Astro.props;
+const about = Astro.url.pathname === sitePath('/about/');
 ---
-<!doctype html><html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width"/><title>{title} · {site.name} Landscape Architecture</title><meta name="description" content="A portfolio of landscape architecture studies in planting, water, and public space."/></head>
+<!doctype html><html lang="en"><head><ClientRouter fallback="none"/><meta charset="UTF-8"/><meta name="viewport" content="width=device-width"/><title>{title} · {site.name} Landscape Architecture</title><meta name="description" content="A portfolio of landscape architecture studies in planting, water, and public space."/></head>
 <body><a class="skip" href="#main">Skip to content</a>
-<header><a href={sitePath('/')} class="brand" aria-label={site.name + ' home'}><svg viewBox="0 0 46 42" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true">{[0,1,2,3,4].map(i=><path transform={`translate(${i*3.3} ${i*3.4}) scale(${1-i*.15})`} d="M2 32Q-1 24 8 19Q12 17 14 10Q17 0 25 5Q29 7 35 7Q43 7 42 17Q42 23 35 27Q28 30 23 35Q14 45 5 38Z"/>)}</svg><span>{site.name}</span></a><span class="discipline">Landscape architecture student</span><nav aria-label="Main"><a href={sitePath('/#work')}>Work</a><a href={sitePath('/about/')}>About</a><a class="contact" href="#contact">Contact <span aria-hidden="true">↗</span></a></nav></header>
+<header>
+  <a href={sitePath('/')} class="brand" aria-label={site.name + ' home'}>
+    <svg viewBox="0 0 46 42" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true">{[0,1,2,3,4].map(i=><path transform={`translate(${i*3.3} ${i*3.4}) scale(${1-i*.15})`} d="M2 32Q-1 24 8 19Q12 17 14 10Q17 0 25 5Q29 7 35 7Q43 7 42 17Q42 23 35 27Q28 30 23 35Q14 45 5 38Z"/>)}</svg>
+    <span>{site.name}<small class="discipline">{site.profession}</small></span>
+  </a>
+  <button class="menu-toggle" aria-expanded="false" aria-controls="navigation">Menu</button>
+  <nav aria-label="Main" id="navigation">
+    <a href={sitePath('/#work')} aria-current={!about ? 'location' : undefined}>Work</a>
+    <a href={sitePath('/about/')} aria-current={about ? 'page' : undefined}>About</a>
+    <a class="contact" href="#contact">Contact</a>
+  </nav>
+</header>
 <main id="main"><slot/></main>
-<footer id="contact"><div><h2>Get in touch</h2></div><div><p>For job opportunities and project inquiries</p><a href={'mailto:'+site.email}>{site.email} ↗</a><small>Sample contact address</small></div></footer></body></html>
+<footer id="contact"><div><h2>Get in <em>touch</em></h2></div><div><p>For job opportunities and project inquiries</p><a href={'mailto:'+site.email}>{site.email} ↗</a></div></footer></body></html>
+
+<script>
+  import "../scripts/edge-scroll";
+  function setMenu(open: boolean) {
+    const toggle = document.querySelector('.menu-toggle');
+    if (!toggle) return;
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.textContent = open ? 'Close' : 'Menu';
+  }
+
+  document.addEventListener('click', event => {
+    if (!(event.target instanceof Element)) return;
+    const toggle = event.target.closest('.menu-toggle');
+    setMenu(toggle?.getAttribute('aria-expanded') === 'false');
+  });
+  document.addEventListener('keydown', event => {
+    const toggle = document.querySelector<HTMLButtonElement>('.menu-toggle[aria-expanded="true"]');
+    if (toggle && event.key === 'Escape') {
+      setMenu(false);
+      toggle.focus();
+    }
+  });
+  document.addEventListener('focusin', event => {
+    if (event.target instanceof Element && !event.target.closest('header')) setMenu(false);
+  });
+
+
+
+  function findSource(page: Document, path: string) {
+    const links = page.querySelectorAll<HTMLAnchorElement>('.portfolio-opening, .folio-spread .card');
+    return Array.from(links).find(link => link.pathname === path);
+  }
+
+  function bannerVisible() {
+    const banner = document.querySelector('.project-image');
+    const header = document.querySelector('header');
+    if (!banner || !header) return false;
+    const bounds = banner.getBoundingClientRect();
+    return bounds.top >= header.getBoundingClientRect().bottom && bounds.bottom <= innerHeight;
+  }
+
+  document.addEventListener('astro:before-preparation', event => {
+    document.querySelector('.shared-cover')?.classList.remove('shared-cover');
+    if (document.querySelector('.portfolio-opening')) {
+      const link = findSource(document, event.to.pathname);
+      const surface = link?.querySelector('.study-tile') ?? link;
+      surface?.classList.add('shared-cover');
+    } else if (event.direction === 'back' && bannerVisible()) {
+      document.querySelector('.project-opening')?.classList.add('shared-cover');
+    }
+  });
+
+  document.addEventListener('astro:before-swap', event => {
+    if (!document.querySelector('.shared-cover')) return;
+    const incoming = event.newDocument;
+    const banner = incoming.querySelector('.project-opening');
+    if (banner) {
+      banner.classList.add('shared-cover');
+      return;
+    }
+    // Snapshot the caption and controls together with the returning artwork.
+    const link = findSource(incoming, event.from.pathname);
+    const surface = link?.querySelector('.study-tile') ?? link;
+    surface?.classList.add('shared-cover');
+  });
+
+  document.addEventListener('astro:after-swap', () => {
+    // Draw one continuous crop while the frame changes aspect ratio.
+    const image = document.querySelector<HTMLImageElement>('.shared-cover img');
+    if (image) document.documentElement.style.setProperty('--study-art', 'url("' + image.src + '")');
+    else document.documentElement.style.removeProperty('--study-art');
+  });
+</script>

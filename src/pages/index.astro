@@ -1,44 +1,44 @@
 ---
+import { artwork } from '../data/artwork';
 import { sitePath } from '../data/site-path';
 import Shell from '../layouts/Shell.astro';
 import { getCollection } from 'astro:content';
 const studies = (await getCollection('projects')).sort((a,b) => a.data.order - b.data.order);
 const featured = studies[0];
-const titleWords = featured.data.title.trim().split(/\s+/);
-const closingWord = titleWords.pop();
-const openingWords = titleWords.join(' ');
-const selected = [...studies.slice(1), featured];
+const selected = await Promise.all(studies.slice(1).map(async study => ({
+  ...study,
+  thumbnail: (await artwork(study.data.cover)).preview
+})));
 ---
 <Shell title="Landscape architecture portfolio">
-  <section class="hero portfolio-opening">
+  <a class="hero portfolio-opening" href={sitePath('/work/' + featured.id + '/')}>
     <img class="hero-photo" src={sitePath(featured.data.cover)} alt={featured.data.alt} fetchpriority="high"/>
     <div class="hero-copy">
-      <h1>{openingWords && <>{openingWords} <br/></>}<em>{closingWord}</em></h1>
-      <a class="project-button" href={sitePath('/work/' + featured.id + '/')}>
+      <h1><em>{featured.data.title}</em></h1>
+      <span class="project-button">
         Explore the design <span class="action-icon" aria-hidden="true"><span class="arrow-icon"></span></span>
-      </a>
+      </span>
     </div>
-    <p class="photo-credit">{featured.data.type} · {featured.data.status}</p>
-  </section>
+    <p class="photo-credit">{featured.data.type}</p>
+  </a>
   <section class="work folio" id="work">
-    <div class="work-heading"><h2>Selected work</h2></div>
+    <div class="work-heading"><h2>Selected <em>work</em></h2></div>
     <div class="folio-spread">
-      {selected.map(study => {
-        const view = study.data.sheets.find(sheet => sheet.preview.endsWith('.webp'));
-        return <a class="card" href={sitePath('/work/' + study.id + '/')} aria-label={'View ' + study.data.title}>
-          <div class="card-surface study-tile">
-            <img class:list={['tile-image', {'tile-plan': study.data.sheetCover && !view}]} src={sitePath(view?.preview ?? study.data.cover)} alt={view?.caption ?? study.data.alt} loading="lazy"/>
+      {selected.map(study => (
+        <a class="card" href={sitePath('/work/' + study.id + '/')} aria-label={'View ' + study.data.title}>
+          <div class:list={["card-surface study-tile", { "title-plate": study.data.titlePlate }]}>
+            <img class="tile-image" src={study.thumbnail} alt={study.data.alt} loading="lazy"/>
             <span class="card-arrow" aria-hidden="true">
-              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5.5 6.5 6.5L9 18.5"/></svg>
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13"/></svg>
             </span>
             <div class="tile-caption">
               <h3>{study.data.title}</h3>
-              <p>{study.data.type} · {study.data.status}</p>
-              <span class="tile-link">View study <span aria-hidden="true">→</span></span>
+              <p>{study.data.type}</p>
+              <span class="tile-link">View project</span>
             </div>
           </div>
-        </a>;
-      })}
+        </a>
+      ))}
     </div>
   </section>
 </Shell>

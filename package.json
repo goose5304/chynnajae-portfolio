@@ -13,6 +13,7 @@
   "type": "module",
   "dependencies": {
     "@fontsource/dm-sans": "^5.3.1",
-    "astro": "^5.18.2"
+    "astro": "^5.18.2",
+    "sharp": "^0.34.5"
   }
 }

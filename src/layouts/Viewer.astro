@@ -1,0 +1,130 @@
+<artwork-viewer>
+  <dialog aria-labelledby="art-title">
+    <div class="viewer-toolbar">
+      <button type="button" data-close autofocus>Close</button>
+      <button type="button" data-zoom>Zoom in</button>
+      <a data-full target="_blank" rel="noopener">Full size</a>
+    </div>
+    <div class="viewer-canvas" tabindex="0" role="region" aria-label="Artwork">
+      <img alt=""/>
+    </div>
+    <div class="viewer-controls">
+      <button type="button" data-step="-1" aria-label="Previous image">←</button>
+      <div aria-live="polite">
+        <small></small>
+        <p id="art-title"></p>
+      </div>
+      <button type="button" data-step="1" aria-label="Next image">→</button>
+    </div>
+  </dialog>
+</artwork-viewer>
+
+<script>
+  class ArtworkViewer extends HTMLElement {
+    connectedCallback() {
+      const dialog = this.querySelector('dialog')!;
+      const image = dialog.querySelector('img')!;
+      const zoom = dialog.querySelector<HTMLButtonElement>('[data-zoom]')!;
+      const canvas = dialog.querySelector<HTMLElement>('.viewer-canvas')!;
+      const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-artwork]'));
+      let index = 0;
+
+      function setZoom(enlarge: boolean) {
+        canvas.classList.toggle('zoomed', enlarge);
+        zoom.textContent = enlarge ? 'Fit image' : 'Zoom in';
+        canvas.scrollTo(0, 0);
+      }
+
+      function show(position: number) {
+        index = (position + links.length) % links.length;
+        const link = links[index];
+        const caption = link.dataset.artwork!;
+        setZoom(false);
+        image.src = link.href;
+        image.alt = link.querySelector('img')!.alt;
+        dialog.querySelector<HTMLAnchorElement>('[data-full]')!.href = link.href;
+        dialog.querySelector('small')!.textContent = (index + 1) + ' / ' + links.length;
+        dialog.querySelector('#art-title')!.textContent = caption;
+        if (!dialog.open) dialog.showModal();
+      }
+
+      links.concat(document.querySelector<HTMLAnchorElement>('[data-start-viewer]')!).forEach((link, position) => {
+        link.addEventListener('click', event => {
+          if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+          event.preventDefault();
+          show(position % links.length);
+        });
+      });
+      dialog.querySelector('[data-close]')!.addEventListener('click', () => dialog.close());
+      dialog.querySelectorAll<HTMLButtonElement>('[data-step]').forEach(button => {
+        button.addEventListener('click', () => show(index + Number(button.dataset.step)));
+      });
+      dialog.addEventListener('keydown', event => {
+        if (canvas.classList.contains('zoomed')) return;
+        if (event.key === 'ArrowRight') show(index + 1);
+        if (event.key === 'ArrowLeft') show(index - 1);
+      });
+      zoom.addEventListener('click', () => {
+        setZoom(!canvas.classList.contains('zoomed'));
+        canvas.focus();
+      });
+      image.addEventListener('click', event => {
+        const rect = image.getBoundingClientRect();
+        const x = (event.clientX - rect.left) / rect.width;
+        const y = (event.clientY - rect.top) / rect.height;
+        const enlarge = !canvas.classList.contains('zoomed');
+        setZoom(enlarge);
+        if (enlarge) {
+          canvas.scrollTo(x * image.width - canvas.clientWidth / 2, y * image.height - canvas.clientHeight / 2);
+          canvas.focus();
+        }
+      });
+    }
+  }
+  if (!customElements.get('artwork-viewer')) customElements.define('artwork-viewer', ArtworkViewer);
+</script>
+
+<style>
+  dialog {
+    width: 100%;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    margin: 0;
+    padding: 12px clamp(12px,3vw,48px);
+    border: 0;
+    color: #fafaf6;
+    background: #19211b;
+  }
+  dialog[open] { display: grid; grid-template-rows: auto minmax(0,1fr) auto; gap: 12px; }
+  dialog::backdrop { background: #19211b; }
+  :global(html:has(artwork-viewer dialog[open])) { overflow: hidden; }
+  .viewer-toolbar, .viewer-controls { display: flex; align-items: center; gap: 10px; }
+  .viewer-controls { justify-content: space-between; text-align: center; }
+  .viewer-controls small { color: #bfcfba; font-variant-numeric: tabular-nums; }
+  button, a {
+    border: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-size: 15px;
+    border-radius: 24px;
+    padding: 10px 14px;
+    min-height: 44px;
+    cursor: pointer;
+  }
+  button { background: #344638; }
+  button:hover, a:hover { background: #49614d; }
+  :focus-visible { outline: 2px solid #e8ebd6; }
+  [data-close] { margin-right: auto; }
+  [data-step] { font-size: 22px; }
+  .viewer-canvas { overflow: auto; display: grid; place-items: center; overscroll-behavior: contain; }
+  .viewer-canvas img { width: auto; max-width: 100%; max-height: 100%; cursor: zoom-in; }
+  .viewer-canvas:not(.zoomed) { grid-template: minmax(0,1fr) / minmax(0,1fr); }
+  .zoomed { display: block; }
+  .zoomed img { max-width: none; max-height: none; min-width: 150%; cursor: zoom-out; margin: auto; }
+  @media (max-width: 520px) {
+    .viewer-controls p { font-size: 14px; }
+    button, a { padding-inline: 10px; }
+  }
+</style>

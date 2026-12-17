@@ -1,16 +1,25 @@
 import { defineCollection, z } from 'astro:content';
 import { glob } from 'astro/loaders';
-export const collections = {
-  projects: defineCollection({
-    loader: glob({pattern: '*.md', base: './src/data/projects'}),
-    schema: z.object({
-      order: z.number(), title: z.string(), type: z.string(), status: z.string(),
-      cover: z.string(), alt: z.string(), coverCaption: z.string().default('Illustrative concept view'),
-      sheetCover: z.boolean().default(false),
-      sheets: z.array(z.object({
-        title: z.string(), preview: z.string(), caption: z.string(), file: z.string().optional()
-      })).default([]),
-      role: z.string().optional(), location: z.string().optional(), year: z.number().optional(), team: z.string().optional()
-    })
+
+const image = z.object({ src: z.string(), caption: z.string() });
+const projects = defineCollection({
+  loader: glob({ pattern: '*.md', base: './src/data/projects' }),
+  schema: z.object({
+    order: z.number(),
+    title: z.string(),
+    type: z.string(),
+    cover: z.string(),
+    titlePlate: z.boolean().optional(),
+    alt: z.string(),
+    location: z.string().optional(),
+    course: z.string().optional(),
+    year: z.string().optional(),
+    team: z.string().optional(),
+    sections: z.array(z.object({
+      title: z.string(),
+      images: z.array(image)
+    }))
   })
-};
+});
+
+export const collections = { projects };

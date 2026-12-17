@@ -1,25 +1,78 @@
 ---
+import { getCollection, render } from 'astro:content';
 import { sitePath } from '../../data/site-path';
+import { artwork } from '../../data/artwork';
 import Shell from '../../layouts/Shell.astro';
-import {getCollection, render} from 'astro:content';
-export async function getStaticPaths(){
- const projects=(await getCollection('projects')).sort((a,b)=>a.data.order-b.data.order);
- return projects.map((p,i)=>({params:{slug:p.id},props:{p,next:projects[(i+1)%projects.length]}}));
+import Viewer from '../../layouts/Viewer.astro';
+
+export async function getStaticPaths() {
+  const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
+  return projects.map((project, index) => ({
+    params: { slug: project.id },
+    props: { project, next: projects[(index + 1) % projects.length] }
+  }));
 }
-const {p,next}=Astro.props;
-const d=p.data;
-const {Content}=await render(p);
+
+const { project, next } = Astro.props;
+const data = project.data;
+const { Content } = await render(project);
+const cover = await artwork(data.cover);
+const credits = Object.entries({
+  Location: data.location, Course: data.course, 'Academic year': data.year, Team: data.team
+}).filter(([,value]) => value);
+const chapters = await Promise.all(data.sections.map(async section => ({
+  title: section.title,
+  id: section.title.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+  images: await Promise.all(section.images.map(async image => ({
+    ...await artwork(image.src), caption: image.caption
+  })))
+})));
 ---
-<Shell title={d.title}><article class="detail"><a class="back" href={sitePath('/#work')}>← All work</a><h1>{d.title}</h1><p class="project-type">{d.type} · {d.status}</p><figure>{d.sheetCover ? <a href={sitePath(d.cover)}><img class="sheet-cover" src={sitePath(d.cover)} alt={d.alt}/></a> : <a href={sitePath(d.cover)}><img class="cover" src={sitePath(d.cover)} alt={d.alt}/></a>}<figcaption>{d.coverCaption} <a href={sitePath(d.cover)}>Open full size ↗</a></figcaption></figure>
-<div class="statement"><div><h2>Design approach</h2><Content/></div><dl>{Object.entries({Contribution:d.role,Location:d.location,Year:d.year,Team:d.team}).filter(([,v])=>v).map(([k,v])=><div><dt>{k}</dt><dd>{v}</dd></div>)}</dl></div>
-{d.sheets.length > 0 && <section class="project-sheets">
-  <h2>Drawings and views</h2>
-  {d.sheets.map(sheet => <figure>
-    <h3>{sheet.title}</h3>
-    <a href={sitePath(sheet.file ?? sheet.preview)} aria-label={'Open '+sheet.title+' full size'}>
-      <img class="drawing" src={sitePath(sheet.preview)} alt={sheet.caption} loading="lazy"/>
-    </a>
-    <figcaption>{sheet.caption} <a href={sitePath(sheet.file ?? sheet.preview)}>Open full size ↗</a></figcaption>
-  </figure>)}
-</section>}
-<div class="next"><a href={sitePath('/#work')}>← All work</a><a href={sitePath('/work/'+next.id+'/')}>Next study · {next.data.title} →</a></div></article></Shell>
+<Shell title={data.title}>
+  <article>
+    <div class="project-opening" data-featured={data.order === 1 || undefined} style={{ '--art-ratio': cover.width / cover.height }}>
+      <a href={cover.src} data-artwork={data.title} aria-label={'Enlarge ' + data.title}>
+        <img class="project-image" width={cover.width} height={cover.height} src={cover.src} alt={data.alt} fetchpriority="high"/>
+      </a>
+    </div>
+    <div class="detail project-body">
+      <div class="project-heading">
+        <h1>{data.title}</h1>
+        <a class="details-link" href="#details" aria-label="Project details">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3v17m-7-7 7 7 7-7"/>
+          </svg>
+        </a>
+      </div>
+      <p class="project-type">{data.type}</p>
+      <div class="statement" id="details" tabindex="-1">
+        <div><h2>Design <em>approach</em></h2><Content/></div>
+        <dl>
+          {credits.map(([label,value]) => <div><dt>{label}</dt><dd>{value}</dd></div>)}
+          <div><dt>Portfolio</dt><dd><a class="back" href={cover.src} data-start-viewer>View all {1 + chapters.flatMap(c => c.images).length} images</a></dd></div>
+        </dl>
+      </div>
+      {chapters.length > 2 && <div class="chapters" role="navigation" aria-label="Project sections">
+        {chapters.map(section => <a href={'#' + section.id}>{section.title}</a>)}
+      </div>}
+      {chapters.map(section => <section class="project-sheets" id={section.id}>
+        <h2>{section.title}</h2>
+        <div class="gallery">
+          {section.images.map((image, index) => (
+            <figure class:list={{wide: image.width / image.height > 2.35 || (index === section.images.length - 1 && section.images.length % 2 === 1 && !section.images.some(item => item.width / item.height > 2.35))}}>
+              <a href={image.src} data-artwork={image.caption} aria-label={'Enlarge ' + image.caption}>
+                <img class="drawing" src={image.preview} alt={image.caption} width={image.width} height={image.height} loading="lazy"/>
+              </a>
+              <figcaption>{image.caption}</figcaption>
+            </figure>
+          ))}
+        </div>
+      </section>)}
+      <div class="next">
+        <a href={sitePath('/#work')}>All work</a>
+        <a href={sitePath('/work/' + next.id + '/')}>Next project · {next.data.title}</a>
+      </div>
+    </div>
+  </article>
+  <Viewer/>
+</Shell>

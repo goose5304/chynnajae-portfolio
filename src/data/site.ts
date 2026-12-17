@@ -1,6 +1,9 @@
 export const site = {
   name: 'Chynna Jae Santos',
   profession: 'Landscape architecture student',
-  email: 'chynna@example.com',
-  bio: 'I’m studying landscape architecture and looking for opportunities to work with design studios and clients. My portfolio explores how people move through outdoor spaces, from the doorway of a garden pavilion to a path along a river.',
+  email: 'chynnasantos04@gmail.com',
+  bio: [
+    'I’m Chynna, a landscape architecture student interested in how people move through and experience outdoor spaces. My work ranges from residential gardens and campus masterplans to pedestrian bridges and urban revitalization.',
+    'Through drawings, digital renderings, and physical models, I explore how planting, circulation, and built elements come together to shape everyday life.',
+  ],
 };
