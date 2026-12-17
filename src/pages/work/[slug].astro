@@ -1,0 +1,25 @@
+---
+import { sitePath } from '../../data/site-path';
+import Shell from '../../layouts/Shell.astro';
+import {getCollection, render} from 'astro:content';
+export async function getStaticPaths(){
+ const projects=(await getCollection('projects')).sort((a,b)=>a.data.order-b.data.order);
+ return projects.map((p,i)=>({params:{slug:p.id},props:{p,next:projects[(i+1)%projects.length]}}));
+}
+const {p,next}=Astro.props;
+const d=p.data;
+const {Content}=await render(p);
+---
+<Shell title={d.title}><article class="detail"><a class="back" href={sitePath('/#work')}>← All work</a><h1>{d.title}</h1><p class="project-type">{d.type} · {d.status}</p><figure>{d.sheetCover ? <a href={sitePath(d.cover)}><img class="sheet-cover" src={sitePath(d.cover)} alt={d.alt}/></a> : <a href={sitePath(d.cover)}><img class="cover" src={sitePath(d.cover)} alt={d.alt}/></a>}<figcaption>{d.coverCaption} <a href={sitePath(d.cover)}>Open full size ↗</a></figcaption></figure>
+<div class="statement"><div><h2>Design approach</h2><Content/></div><dl>{Object.entries({Contribution:d.role,Location:d.location,Year:d.year,Team:d.team}).filter(([,v])=>v).map(([k,v])=><div><dt>{k}</dt><dd>{v}</dd></div>)}</dl></div>
+{d.sheets.length > 0 && <section class="project-sheets">
+  <h2>Drawings and views</h2>
+  {d.sheets.map(sheet => <figure>
+    <h3>{sheet.title}</h3>
+    <a href={sitePath(sheet.file ?? sheet.preview)} aria-label={'Open '+sheet.title+' full size'}>
+      <img class="drawing" src={sitePath(sheet.preview)} alt={sheet.caption} loading="lazy"/>
+    </a>
+    <figcaption>{sheet.caption} <a href={sitePath(sheet.file ?? sheet.preview)}>Open full size ↗</a></figcaption>
+  </figure>)}
+</section>}
+<div class="next"><a href={sitePath('/#work')}>← All work</a><a href={sitePath('/work/'+next.id+'/')}>Next study · {next.data.title} →</a></div></article></Shell>

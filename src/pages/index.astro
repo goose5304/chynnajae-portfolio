@@ -1,0 +1,44 @@
+---
+import { sitePath } from '../data/site-path';
+import Shell from '../layouts/Shell.astro';
+import { getCollection } from 'astro:content';
+const studies = (await getCollection('projects')).sort((a,b) => a.data.order - b.data.order);
+const featured = studies[0];
+const titleWords = featured.data.title.trim().split(/\s+/);
+const closingWord = titleWords.pop();
+const openingWords = titleWords.join(' ');
+const selected = [...studies.slice(1), featured];
+---
+<Shell title="Landscape architecture portfolio">
+  <section class="hero portfolio-opening">
+    <img class="hero-photo" src={sitePath(featured.data.cover)} alt={featured.data.alt} fetchpriority="high"/>
+    <div class="hero-copy">
+      <h1>{openingWords && <>{openingWords} <br/></>}<em>{closingWord}</em></h1>
+      <a class="project-button" href={sitePath('/work/' + featured.id + '/')}>
+        Explore the design <span class="action-icon" aria-hidden="true"><span class="arrow-icon"></span></span>
+      </a>
+    </div>
+    <p class="photo-credit">{featured.data.type} · {featured.data.status}</p>
+  </section>
+  <section class="work folio" id="work">
+    <div class="work-heading"><h2>Selected work</h2></div>
+    <div class="folio-spread">
+      {selected.map(study => {
+        const view = study.data.sheets.find(sheet => sheet.preview.endsWith('.webp'));
+        return <a class="card" href={sitePath('/work/' + study.id + '/')} aria-label={'View ' + study.data.title}>
+          <div class="card-surface study-tile">
+            <img class:list={['tile-image', {'tile-plan': study.data.sheetCover && !view}]} src={sitePath(view?.preview ?? study.data.cover)} alt={view?.caption ?? study.data.alt} loading="lazy"/>
+            <span class="card-arrow" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m9 5.5 6.5 6.5L9 18.5"/></svg>
+            </span>
+            <div class="tile-caption">
+              <h3>{study.data.title}</h3>
+              <p>{study.data.type} · {study.data.status}</p>
+              <span class="tile-link">View study <span aria-hidden="true">→</span></span>
+            </div>
+          </div>
+        </a>;
+      })}
+    </div>
+  </section>
+</Shell>

@@ -1,0 +1,14 @@
+---
+import { sitePath } from '../data/site-path';
+import '@fontsource/dm-sans/latin-400.css';
+import '@fontsource/dm-sans/latin-500.css';
+import '@fontsource/dm-sans/latin-500-italic.css';
+import '../styles/site.css';
+import {site} from '../data/site';
+const {title} = Astro.props;
+---
+<!doctype html><html lang="en"><head><meta charset="UTF-8"/><meta name="viewport" content="width=device-width"/><title>{title} · {site.name} Landscape Architecture</title><meta name="description" content="A portfolio of landscape architecture studies in planting, water, and public space."/></head>
+<body><a class="skip" href="#main">Skip to content</a>
+<header><a href={sitePath('/')} class="brand" aria-label={site.name + ' home'}><svg viewBox="0 0 46 42" fill="none" stroke="currentColor" stroke-width="1.35" aria-hidden="true">{[0,1,2,3,4].map(i=><path transform={`translate(${i*3.3} ${i*3.4}) scale(${1-i*.15})`} d="M2 32Q-1 24 8 19Q12 17 14 10Q17 0 25 5Q29 7 35 7Q43 7 42 17Q42 23 35 27Q28 30 23 35Q14 45 5 38Z"/>)}</svg><span>{site.name}</span></a><span class="discipline">Landscape architecture student</span><nav aria-label="Main"><a href={sitePath('/#work')}>Work</a><a href={sitePath('/about/')}>About</a><a class="contact" href="#contact">Contact <span aria-hidden="true">↗</span></a></nav></header>
+<main id="main"><slot/></main>
+<footer id="contact"><div><h2>Get in touch</h2></div><div><p>For job opportunities and project inquiries</p><a href={'mailto:'+site.email}>{site.email} ↗</a><small>Sample contact address</small></div></footer></body></html>

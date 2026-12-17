@@ -1,0 +1,6 @@
+---
+import { sitePath } from '../data/site-path';
+import Shell from '../layouts/Shell.astro';
+import {site} from '../data/site';
+---
+<Shell title="About"><article class="detail about"><h1>{site.name}</h1><div class="statement"><div><h2>{site.profession}</h2><p>{site.bio}</p><a class="back" href={sitePath('/#work')}>Explore selected work →</a></div></div></article></Shell>
